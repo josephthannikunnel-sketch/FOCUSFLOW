@@ -23,19 +23,22 @@ const recentActivity =
 // ===================================
 // 2. TIMER VARIABLES
 // ===================================
-let todayStudySeconds = 0;
+
+let todayStudySeconds = Number(
+    localStorage.getItem("todayStudySeconds")
+) || 0;
 
 let timeLeft = 25 * 60;
-
 let timerInterval = null;
-
 let isRunning = false;
-
 let currentSubject = "";
-
 let sessionStartTime = null;
 
-let completedSessions = 0;
+let sessions = JSON.parse(
+    localStorage.getItem("sessions")
+) || [];
+
+let completedSessions = sessions.length;
 
 
 // ===================================
@@ -97,13 +100,18 @@ startBtn.addEventListener("click", function () {
 
     timerInterval = setInterval(function () {
 
-        timeLeft--;
+        
+            timeLeft--;
+            todayStudySeconds++;
 
-        todayStudySeconds++;
+            localStorage.setItem(
+                "todayStudySeconds",
+                todayStudySeconds
+            );
 
-        updateTimerDisplay();
+updateTimerDisplay();
+updateStudyTimeDisplay();
 
-        updateStudyTimeDisplay();
 
         if (timeLeft <= 0) {
 
@@ -145,29 +153,37 @@ pauseBtn.addEventListener("click", function () {
 // 6. COMPLETE SESSION
 // ===================================
 
+
 function completeSession() {
-
     clearInterval(timerInterval);
-
     timerInterval = null;
-
     isRunning = false;
 
     const elapsedSeconds = 25 * 60 - timeLeft;
 
     if (elapsedSeconds <= 0 || !currentSubject) {
-
         alert("No study time recorded.");
-
         return;
-
     }
 
-    completedSessions++;
+    const minutesStudied = Math.floor(elapsedSeconds / 60);
+
+    const newSession = {
+        subject: currentSubject,
+        duration: minutesStudied,
+        date: new Date().toLocaleDateString()
+    };
+
+    sessions.push(newSession);
+
+    localStorage.setItem(
+        "sessions",
+        JSON.stringify(sessions)
+    );
+
+    completedSessions = sessions.length;
 
     completedSessionsDisplay.textContent = completedSessions;
-
-    const minutesStudied = Math.floor(elapsedSeconds / 60);
 
     const activityItem = document.createElement("p");
 
@@ -179,8 +195,21 @@ function completeSession() {
     alert("Great work! Your study session has been recorded.");
 
     resetTimer();
-
 }
+
+function displayRecentActivity() {
+    recentActivity.innerHTML = "";
+
+    sessions.slice().reverse().forEach(function(session) {
+        const activityItem = document.createElement("p");
+
+        activityItem.textContent =
+            `${session.subject} - ${session.duration} minutes studied (${session.date})`;
+
+        recentActivity.appendChild(activityItem);
+    });
+}
+
 
 function updateStudyTimeDisplay() {
 
@@ -244,3 +273,120 @@ completeBtn.addEventListener("click", function () {
 
 updateTimerDisplay();
 updateStudyTimeDisplay();
+displayRecentActivity();
+
+completedSessionsDisplay.textContent = completedSessions;
+// ===================================
+// 10. SUBJECT MANAGEMENT
+// ===================================
+
+
+let subjects = JSON.parse(localStorage.getItem("subjects")) || [
+    "Data Structures",
+    "Mathematics",
+    "Physics",
+    "Programming"
+];
+
+
+function saveSubjects() {
+    localStorage.setItem("subjects", JSON.stringify(subjects));
+}
+
+function updateSubjectDropdown() {
+    subjectSelect.innerHTML =
+        '<option value="">Select a subject</option>';
+
+    subjects.forEach(function(subject) {
+        const option = document.createElement("option");
+
+        option.value = subject;
+        option.textContent = subject;
+
+        subjectSelect.appendChild(option);
+    });
+}
+
+function displaySubjects() {
+
+    const subjectsGrid = document.getElementById("subjectsGrid");
+
+    subjectsGrid.innerHTML = "";
+
+    subjects.forEach(function(subject, index) {
+
+        const subjectCard = document.createElement("div");
+
+        subjectCard.className = "subject-card";
+
+        subjectCard.innerHTML = `
+            <h3>${subject}</h3>
+
+            <div class="subject-actions">
+                <button onclick="editSubject(${index})">
+                    Edit
+                </button>
+
+                <button onclick="deleteSubject(${index})">
+                    Delete
+                </button>
+            </div>
+        `;
+
+        subjectsGrid.appendChild(subjectCard);
+
+    });
+
+    document.getElementById("totalSubjects").textContent =
+        subjects.length;
+    updateSubjectDropdown();
+
+}
+function addSubject() {
+
+    const subjectName = prompt("Enter the subject name:");
+
+    if (!subjectName || subjectName.trim() === "") {
+        return;
+    }
+
+    subjects.push(subjectName.trim());
+    saveSubjects();
+    displaySubjects();
+
+}
+function editSubject(index) {
+
+    const newName = prompt(
+        "Enter the new subject name:",
+        subjects[index]
+    );
+
+    if (!newName || newName.trim() === "") {
+        return;
+    }
+
+    subjects[index] = newName.trim();
+    saveSubjects();
+    displaySubjects();
+
+}
+function deleteSubject(index) {
+
+    const confirmation = confirm(
+        "Are you sure you want to delete this subject?"
+    );
+
+    if (!confirmation) {
+        return;
+    }
+
+    subjects.splice(index, 1);
+    saveSubjects();
+    displaySubjects();
+
+}
+document.getElementById("addSubjectBtn")
+    .addEventListener("click", addSubject);
+
+displaySubjects();
