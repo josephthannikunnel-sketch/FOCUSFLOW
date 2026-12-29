@@ -1,21 +1,170 @@
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FocusFlow - Study Tracker</title>
+
+    <title>FocusFlow - Study Dashboard</title>
+
     <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
 
-    <h1>Welcome to FocusFlow!</h1>
+    <div class="app-container">
 
-    <p>Your personal study session tracker.</p>
+        <!-- Sidebar -->
+        <aside class="sidebar">
 
-    <button id="startBtn">Start Studying</button>
+            <div class="logo">
+                <h2>FocusFlow</h2>
+                <p>Study smarter.</p>
+            </div>
+
+            <nav class="navigation">
+                <a href="#" class="nav-link active">Dashboard</a>
+                <a href="#" class="nav-link">My Subjects</a>
+                <a href="#" class="nav-link">Study History</a>
+                <a href="#" class="nav-link">Analytics</a>
+                <a href="#" class="nav-link">Settings</a>
+            </nav>
+
+            <div class="sidebar-footer">
+                Stay focused. Keep growing.
+            </div>
+
+        </aside>
+
+
+        <!-- Main Content -->
+        <main class="main-content">
+
+            <!-- Header -->
+            <header class="dashboard-header">
+
+                <div>
+                    <h1>Good morning!</h1>
+                    <p>Ready to achieve your study goals today?</p>
+                </div>
+
+                <div class="profile">
+                    A
+                </div>
+
+            </header>
+
+
+            <!-- Statistics -->
+            <section class="stats-section">
+
+                <div class="stat-card">
+                    <h3>Today's Study Time</h3>
+                    <h2 id="todayTime">00h 00m</h2>
+                    <p>Your progress today</p>
+                </div>
+
+                <div class="stat-card">
+                    <h3>Daily Goal</h3>
+                    <h2>4 Hours</h2>
+                    <p>Keep pushing forward</p>
+                </div>
+
+                <div class="stat-card">
+                    <h3>Total Subjects</h3>
+                    <h2 id="totalSubjects">4</h2>
+                    <p>Subjects you're learning</p>
+                </div>
+
+                <div class="stat-card">
+                    <h3>Completed Sessions</h3>
+                    <h2 id="completedSessions">0</h2>
+                    <p>Sessions completed today</p>
+                </div>
+
+            </section>
+
+
+            <!-- Study Timer -->
+            <section class="timer-section">
+
+                <h2>Study Timer</h2>
+
+                <p>Select your subject and start focusing.</p>
+
+                <select id="subjectSelect">
+                    <option value="">Select a subject</option>
+                    <option value="Data Structures">Data Structures</option>
+                    <option value="Mathematics">Mathematics</option>
+                    <option value="Physics">Physics</option>
+                    <option value="Programming">Programming</option>
+                </select>
+
+                <div class="timer-display" id="timer">
+                    25:00
+                </div>
+
+                <div class="timer-buttons">
+                    <button id="startBtn">Start Studying</button>
+                    <button id="pauseBtn">Pause</button>
+                    <button id="completeBtn">Complete Session</button>
+                </div>
+
+            </section>
+
+
+            <!-- Subjects -->
+            <section class="subjects-section">
+
+                <div class="section-heading">
+                    <h2>My Subjects</h2>
+                    <button id="addSubjectBtn">+ Add Subject</button>
+                </div>
+
+                <div class="subjects-grid" id="subjectsGrid">
+
+                    <div class="subject-card">
+                        <h3>Data Structures</h3>
+                        <p>Improve your problem-solving skills.</p>
+                    </div>
+
+                    <div class="subject-card">
+                        <h3>Mathematics</h3>
+                        <p>Build your mathematical foundation.</p>
+                    </div>
+
+                    <div class="subject-card">
+                        <h3>Physics</h3>
+                        <p>Understand the world around you.</p>
+                    </div>
+
+                    <div class="subject-card">
+                        <h3>Programming</h3>
+                        <p>Learn, build and create.</p>
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- Recent Activity -->
+            <section class="activity-section">
+
+                <h2>Recent Study Activity</h2>
+
+                <div id="recentActivity">
+                    <p>No study sessions completed yet.</p>
+                </div>
+
+            </section>
+
+        </main>
+
+    </div>
 
     <script src="script.js"></script>
+
 </body>
 </html>
