@@ -23,13 +23,29 @@
                 <p>Study smarter.</p>
             </div>
 
-            <nav class="navigation">
-                <a href="#" class="nav-link active">Dashboard</a>
-                <a href="#" class="nav-link">My Subjects</a>
-                <a href="#" class="nav-link">Study History</a>
-                <a href="#" class="nav-link">Analytics</a>
-                <a href="#" class="nav-link">Settings</a>
-            </nav>
+            
+<nav class="navigation">
+    <a href="#" class="nav-link active" id="dashboardLink">
+        Dashboard
+    </a>
+
+    <a href="#" class="nav-link" id="subjectsLink">
+        My Subjects
+    </a>
+
+    <a href="#" class="nav-link" id="historyLink">
+        Study History
+    </a>
+
+    <a href="#" class="nav-link" id="analyticsLink">
+        Analytics
+    </a>
+
+    <a href="#" class="nav-link" id="settingsLink">
+        Settings
+    </a>
+</nav>
+
 
             <div class="sidebar-footer">
                 Stay focused. Keep growing.
@@ -40,7 +56,7 @@
 
         <!-- Main Content -->
         <main class="main-content">
-
+            <div id="dashboardPage">
             <!-- Header -->
             <header class="dashboard-header">
 
@@ -123,7 +139,7 @@
                 </div>
 
                 <div class="subjects-grid" id="subjectsGrid">
-                    
+
                 </div>
 
             </section>
@@ -136,6 +152,53 @@
 
                 <div id="recentActivity">
                     <p>No study sessions completed yet.</p>
+                </div>
+
+            </section>
+            </div>
+
+            <section id="historyPage" class="history-section" style="display: none;">
+
+                <header class="dashboard-header">
+                    <div>
+                        <h1>Study History</h1>
+                        <p>Track all your completed study sessions.</p>
+                    </div>
+                </header>
+
+                <div class="history-stats">
+
+                    <div class="stat-card">
+                        <h3>Total Sessions</h3>
+                        <h2 id="historyTotalSessions">0</h2>
+                    </div>
+
+                    <div class="stat-card">
+                        <h3>Total Study Time</h3>
+                        <h2 id="historyTotalTime">0 min</h2>
+                    </div>
+
+                </div>
+
+                <div class="history-table-container">
+
+                    <h2>All Study Sessions</h2>
+
+                    <table class="history-table">
+
+                        <thead>
+                            <tr>
+                                <th>Subject</th>
+                                <th>Duration</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="historyTableBody">
+                        </tbody>
+
+                    </table>
+
                 </div>
 
             </section>

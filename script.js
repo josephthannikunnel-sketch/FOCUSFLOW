@@ -390,3 +390,130 @@ document.getElementById("addSubjectBtn")
     .addEventListener("click", addSubject);
 
 displaySubjects();
+
+// ===================================
+// 11. STUDY HISTORY
+// ===================================
+
+function displayStudyHistory() {
+
+    const historyTableBody =
+        document.getElementById("historyTableBody");
+
+    const historyTotalSessions =
+        document.getElementById("historyTotalSessions");
+
+    const historyTotalTime =
+        document.getElementById("historyTotalTime");
+
+    // Clear previous table contents
+    historyTableBody.innerHTML = "";
+
+    // Calculate total sessions
+    historyTotalSessions.textContent = sessions.length;
+
+    // Calculate total study minutes
+    const totalMinutes = sessions.reduce(
+        function(total, session) {
+            return total + session.duration;
+        },
+        0
+    );
+
+    historyTotalTime.textContent = totalMinutes + " min";
+
+    // Show message if there are no sessions
+    if (sessions.length === 0) {
+
+        const row = document.createElement("tr");
+
+        row.innerHTML = `
+            <td colspan="3">No study sessions recorded yet.</td>
+        `;
+
+        historyTableBody.appendChild(row);
+        return;
+    }
+
+    // Display sessions, newest first
+    sessions.slice().reverse().forEach(function(session) {
+
+        const row = document.createElement("tr");
+
+        row.innerHTML = `
+            <td>${session.subject}</td>
+            <td>${session.duration} min</td>
+            <td>${session.date}</td>
+        `;
+
+        historyTableBody.appendChild(row);
+
+    });
+
+}
+
+// ===================================
+// 12. PAGE NAVIGATION
+// ===================================
+
+const dashboardPage =
+    document.getElementById("dashboardPage");
+
+const historyPage =
+    document.getElementById("historyPage");
+
+const dashboardLink =
+    document.getElementById("dashboardLink");
+
+const historyLink =
+    document.getElementById("historyLink");
+
+const subjectsLink =
+    document.getElementById("subjectsLink");
+
+function showDashboard() {
+
+    dashboardPage.style.display = "block";
+    historyPage.style.display = "none";
+
+    dashboardLink.classList.add("active");
+    historyLink.classList.remove("active");
+    subjectsLink.classList.remove("active");
+
+}
+
+function showHistory() {
+
+    dashboardPage.style.display = "none";
+    historyPage.style.display = "block";
+
+    dashboardLink.classList.remove("active");
+    historyLink.classList.add("active");
+    subjectsLink.classList.remove("active");
+
+    displayStudyHistory();
+
+}
+
+// Dashboard navigation
+dashboardLink.addEventListener("click", function(event) {
+    event.preventDefault();
+    showDashboard();
+});
+
+// Study History navigation
+historyLink.addEventListener("click", function(event) {
+    event.preventDefault();
+    showHistory();
+});
+
+// My Subjects navigation
+subjectsLink.addEventListener("click", function(event) {
+    event.preventDefault();
+
+    showDashboard();
+
+    document.querySelector(".subjects-section").scrollIntoView({
+        behavior: "smooth"
+    });
+});
