@@ -168,11 +168,22 @@ function completeSession() {
 
     const minutesStudied = Math.floor(elapsedSeconds / 60);
 
+    
+    const currentDate = new Date();
+
+    const dateISO = [
+        currentDate.getFullYear(),
+        String(currentDate.getMonth() + 1).padStart(2, "0"),
+        String(currentDate.getDate()).padStart(2, "0")
+    ].join("-");
+
     const newSession = {
         subject: currentSubject,
         duration: minutesStudied,
-        date: new Date().toLocaleDateString()
+        date: currentDate.toLocaleDateString(),
+        dateISO: dateISO
     };
+
 
     sessions.push(newSession);
 
@@ -452,6 +463,7 @@ function displayStudyHistory() {
 
 }
 
+
 // ===================================
 // 12. PAGE NAVIGATION
 // ===================================
@@ -462,6 +474,9 @@ const dashboardPage =
 const historyPage =
     document.getElementById("historyPage");
 
+const analyticsPage =
+    document.getElementById("analyticsPage");
+
 const dashboardLink =
     document.getElementById("dashboardLink");
 
@@ -471,28 +486,51 @@ const historyLink =
 const subjectsLink =
     document.getElementById("subjectsLink");
 
+const analyticsLink =
+    document.getElementById("analyticsLink");
+
+// Remove active status from all navigation links
+function clearActiveLinks() {
+    document.querySelectorAll(".nav-link").forEach(function(link) {
+        link.classList.remove("active");
+    });
+}
+
+// Show Dashboard
 function showDashboard() {
 
     dashboardPage.style.display = "block";
     historyPage.style.display = "none";
+    analyticsPage.style.display = "none";
 
+    clearActiveLinks();
     dashboardLink.classList.add("active");
-    historyLink.classList.remove("active");
-    subjectsLink.classList.remove("active");
-
 }
 
+// Show Study History
 function showHistory() {
 
     dashboardPage.style.display = "none";
     historyPage.style.display = "block";
+    analyticsPage.style.display = "none";
 
-    dashboardLink.classList.remove("active");
+    clearActiveLinks();
     historyLink.classList.add("active");
-    subjectsLink.classList.remove("active");
 
     displayStudyHistory();
+}
 
+// Show Analytics
+function showAnalytics() {
+
+    dashboardPage.style.display = "none";
+    historyPage.style.display = "none";
+    analyticsPage.style.display = "block";
+
+    clearActiveLinks();
+    analyticsLink.classList.add("active");
+
+    displayAnalytics();
 }
 
 // Dashboard navigation
@@ -517,3 +555,177 @@ subjectsLink.addEventListener("click", function(event) {
         behavior: "smooth"
     });
 });
+
+// Analytics navigation
+analyticsLink.addEventListener("click", function(event) {
+    event.preventDefault();
+    showAnalytics();
+});
+
+// ===================================
+// 13. ANALYTICS CALCULATIONS
+// ===================================
+
+function displayAnalytics() {
+
+    // Calculate total study minutes
+    const totalMinutes = sessions.reduce(
+        function(total, session) {
+            return total + Number(session.duration);
+        },
+        0
+    );
+
+    // Display total time and sessions
+    document.getElementById("analyticsTotalTime").textContent =
+        totalMinutes + " min";
+
+    document.getElementById("analyticsTotalSessions").textContent =
+        sessions.length;
+
+
+    // ===================================
+    // WEEKLY STUDY ACTIVITY
+    // ===================================
+
+    const weeklyChart = document.getElementById("weeklyChart");
+
+    weeklyChart.innerHTML = "";
+
+    const today = new Date();
+
+    // Prepare the last seven days
+    const weekData = [];
+
+    for (let i = 6; i >= 0; i--) {
+
+        const day = new Date(today);
+
+        day.setDate(today.getDate() - i);
+
+        weekData.push({
+            date: day,
+            minutes: 0
+        });
+    }
+
+    // Match saved sessions with the days
+    sessions.forEach(function(session) {
+
+        const sessionDate = session.dateISO
+            ? new Date(session.dateISO + "T00:00:00")
+            : new Date(session.date);
+
+        if (isNaN(sessionDate.getTime())) return;
+
+        weekData.forEach(function(day) {
+
+            if (
+                sessionDate.getFullYear() === day.date.getFullYear() &&
+                sessionDate.getMonth() === day.date.getMonth() &&
+                sessionDate.getDate() === day.date.getDate()
+            ) {
+                day.minutes += Number(session.duration);
+            }
+
+        });
+
+    });
+
+    // Find the maximum for bar scaling
+    const maximumMinutes = Math.max(
+        ...weekData.map(function(day) {
+            return day.minutes;
+        }),
+        1
+    );
+
+    // Display weekly bars
+    weekData.forEach(function(day) {
+
+        const dayName = day.date.toLocaleDateString("en-US", {
+            weekday: "short"
+        });
+
+        const percentage =
+            (day.minutes / maximumMinutes) * 100;
+
+        const chartRow = document.createElement("div");
+
+        chartRow.className = "chart-row";
+
+        chartRow.innerHTML = `
+            <span class="chart-day">${dayName}</span>
+
+            <div class="chart-track">
+                <div class="chart-bar" style="width: ${percentage}%"></div>
+            </div>
+
+            <span class="chart-value">${day.minutes} min</span>
+        `;
+
+        weeklyChart.appendChild(chartRow);
+
+    });
+
+
+    // ===================================
+    // SUBJECT-WISE STUDY TIME
+    // ===================================
+
+    const subjectAnalytics =
+        document.getElementById("subjectAnalytics");
+
+    subjectAnalytics.innerHTML = "";
+
+    const subjectTotals = {};
+
+    sessions.forEach(function(session) {
+
+        if (!subjectTotals[session.subject]) {
+            subjectTotals[session.subject] = 0;
+        }
+
+        subjectTotals[session.subject] +=
+            Number(session.duration);
+
+    });
+
+    const subjectNames = Object.keys(subjectTotals);
+
+    if (subjectNames.length === 0) {
+
+        subjectAnalytics.textContent =
+            "No study data available yet.";
+
+    } else {
+
+        subjectNames.forEach(function(subject) {
+
+            const minutes = subjectTotals[subject];
+
+            const percentage =
+                (minutes / totalMinutes) * 100;
+
+            const subjectRow = document.createElement("div");
+
+            subjectRow.className = "subject-chart-row";
+
+            subjectRow.innerHTML = `
+                <div class="subject-chart-heading">
+                    <span>${subject}</span>
+                    <span>${minutes} min</span>
+                </div>
+
+                <div class="chart-track">
+                    <div class="chart-bar" style="width: ${percentage}%"></div>
+                </div>
+            `;
+
+            subjectAnalytics.appendChild(subjectRow);
+
+        });
+
+    }
+
+}

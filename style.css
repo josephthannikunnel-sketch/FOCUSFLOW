@@ -457,3 +457,56 @@ body {
         padding: 10px;
     }
 }
+
+/* ===================================
+   ANALYTICS CHARTS
+=================================== */
+
+.chart-row {
+    display: grid;
+    grid-template-columns: 45px 1fr 65px;
+    align-items: center;
+    gap: 12px;
+    margin: 20px 0;
+}
+
+.chart-day,
+.chart-value {
+    color: #d1d5db;
+    font-size: 14px;
+}
+
+.chart-track {
+    width: 100%;
+    height: 12px;
+    background-color: #374151;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.chart-bar {
+    height: 100%;
+    background: linear-gradient(90deg, #6366f1, #a5b4fc);
+    border-radius: 10px;
+    min-width: 0;
+    transition: width 0.5s ease;
+}
+
+.subject-chart-row {
+    margin: 24px 0;
+}
+
+.subject-chart-heading {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+    color: #d1d5db;
+}
+
+@media (max-width: 600px) {
+    .chart-row {
+        grid-template-columns: 35px 1fr 55px;
+        gap: 8px;
+    }
+}
