@@ -21,29 +21,137 @@ const recentActivity =
 
 
 // ===================================
-// 2. TIMER VARIABLES
+// 2. TIMER VARIABLES AND SAVED DATA
 // ===================================
 
-let todayStudySeconds = Number(
-    localStorage.getItem("todayStudySeconds")
-) || 0;
+let todayStudySeconds = Number(localStorage.getItem("todayStudySeconds"));
+if (!Number.isFinite(todayStudySeconds) || todayStudySeconds < 0) {
+    todayStudySeconds = 0;
+}
 
-let timeLeft = 25 * 60;
+let defaultTimerMinutes = Number(localStorage.getItem("defaultTimerMinutes"));
+if (
+    !Number.isInteger(defaultTimerMinutes) ||
+    defaultTimerMinutes < 1 ||
+    defaultTimerMinutes > 180
+) {
+    defaultTimerMinutes = 25;
+}
+
+let timeLeft = defaultTimerMinutes * 60;
 let timerInterval = null;
 let isRunning = false;
 let currentSubject = "";
 let sessionStartTime = null;
 
-let sessions = JSON.parse(
-    localStorage.getItem("sessions")
-) || [];
+let sessionDurationSeconds = defaultTimerMinutes * 60;
+let elapsedStudySeconds = 0;
+let totalElapsedSeconds = 0;
+let lastTrackedElapsedSeconds = 0;
 
-let completedSessions = sessions.length;
-// Daily goal (default: 4 hours)
-let dailyGoalMinutes = Number(
-    localStorage.getItem("dailyGoalMinutes")
-) || 240;
+let sessions = [];
 
+try {
+    const savedSessions = JSON.parse(localStorage.getItem("sessions"));
+
+    sessions = Array.isArray(savedSessions)
+        ? savedSessions
+            .filter(session =>
+                session &&
+                typeof session.subject === "string" &&
+                session.subject.trim() !== "" &&
+                Number.isFinite(Number(session.duration)) &&
+                Number(session.duration) >= 0
+            )
+            .map(session => ({
+                ...session,
+                duration: Number(session.duration)
+            }))
+        : [];
+} catch (error) {
+    console.error("Error loading sessions:", error);
+    sessions = [];
+}
+
+function getLocalDateISO(date = new Date()) {
+    return [
+        date.getFullYear(),
+        String(date.getMonth() + 1).padStart(2, "0"),
+        String(date.getDate()).padStart(2, "0")
+    ].join("-");
+}
+
+function getSessionSeconds(session) {
+    if (Number.isFinite(Number(session.durationSeconds))) {
+        return Number(session.durationSeconds);
+    }
+
+    // Support older sessions saved before this update.
+    return Number(session.duration || 0) * 60;
+}
+
+function formatStudyDuration(seconds) {
+    seconds = Math.max(0, Math.floor(seconds));
+
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const remainingSeconds = seconds % 60;
+
+    if (hours > 0) {
+        return `${hours}h ${minutes}m`;
+    }
+
+    if (minutes > 0) {
+        return `${minutes}m ${remainingSeconds}s`;
+    }
+
+    return `${remainingSeconds}s`;
+}
+const todayISO = getLocalDateISO();
+
+let completedSessions = sessions.filter(
+    session => session.dateISO === todayISO
+).length;
+
+let dailyGoalMinutes = Number(localStorage.getItem("dailyGoalMinutes"));
+
+if (
+    !Number.isInteger(dailyGoalMinutes) ||
+    dailyGoalMinutes < 30 ||
+    dailyGoalMinutes > 1440
+) {
+    dailyGoalMinutes = 240;
+}
+
+function syncTodayStudyDate() {
+    const currentToday = getLocalDateISO();
+
+    if (localStorage.getItem("studyDate") !== currentToday) {
+        todayStudySeconds = 0;
+        localStorage.setItem("studyDate", currentToday);
+        localStorage.setItem("todayStudySeconds", "0");
+    }
+}
+
+function addTodayStudySeconds(seconds) {
+    const wholeSeconds = Math.floor(seconds);
+
+    if (!Number.isFinite(wholeSeconds) || wholeSeconds <= 0) {
+        return;
+    }
+
+    syncTodayStudyDate();
+
+    todayStudySeconds += wholeSeconds;
+
+    localStorage.setItem(
+        "todayStudySeconds",
+        String(todayStudySeconds)
+    );
+}
+
+// Check the date when the page loads.
+syncTodayStudyDate();
 // ===================================
 // 3. DISPLAY TIMER
 // ===================================
@@ -69,88 +177,101 @@ function updateTimerDisplay() {
 // ===================================
 
 startBtn.addEventListener("click", function () {
+    if (isRunning) return;
 
-    if (isRunning) {
-        return;
-    }
-
-    if (timeLeft === 0) {
+    if (timeLeft <= 0) {
         alert("Complete or reset your previous session first.");
         return;
     }
 
     if (!currentSubject) {
-
         currentSubject = subjectSelect.value;
-
     }
 
     if (!currentSubject) {
-
         alert("Please select a subject first!");
-
         return;
-
     }
 
     if (!sessionStartTime) {
+        if (totalElapsedSeconds === 0) {
+            sessionDurationSeconds = timeLeft;
+        }
 
         sessionStartTime = Date.now();
-
     }
 
     isRunning = true;
 
     timerInterval = setInterval(function () {
+        const elapsed = Math.min(
+            sessionDurationSeconds,
+            totalElapsedSeconds +
+                Math.floor((Date.now() - sessionStartTime) / 1000)
+        );
 
-        
-            timeLeft--;
-            todayStudySeconds++;
+        timeLeft = Math.max(0, sessionDurationSeconds - elapsed);
 
-            localStorage.setItem(
-                "todayStudySeconds",
-                todayStudySeconds
-            );
+        const newlyElapsedSeconds = Math.max(
+            0,
+            elapsed - lastTrackedElapsedSeconds
+        );
 
-updateTimerDisplay();
-updateStudyTimeDisplay();
+        elapsedStudySeconds = elapsed;
+        lastTrackedElapsedSeconds = elapsed;
 
+        addTodayStudySeconds(newlyElapsedSeconds);
+
+        updateTimerDisplay();
+        updateStudyTimeDisplay();
 
         if (timeLeft <= 0) {
-
             clearInterval(timerInterval);
-
             timerInterval = null;
-
             isRunning = false;
-
             completeSession();
-
         }
-
     }, 1000);
-
 });
-
 
 // ===================================
 // 5. PAUSE TIMER
 // ===================================
 
 pauseBtn.addEventListener("click", function () {
-
-    if (!isRunning) {
-        return;
-    }
+    if (!isRunning || sessionStartTime === null) return;
 
     clearInterval(timerInterval);
-
     timerInterval = null;
 
+    const elapsed = Math.min(
+        sessionDurationSeconds,
+        totalElapsedSeconds +
+            Math.floor((Date.now() - sessionStartTime) / 1000)
+    );
+
+    const newlyElapsedSeconds = Math.max(
+        0,
+        elapsed - lastTrackedElapsedSeconds
+    );
+
+    totalElapsedSeconds = elapsed;
+    elapsedStudySeconds = elapsed;
+    lastTrackedElapsedSeconds = elapsed;
+
+    sessionStartTime = null;
     isRunning = false;
 
-});
+    timeLeft = Math.max(
+        0,
+        sessionDurationSeconds - totalElapsedSeconds
+    );
 
+    addTodayStudySeconds(newlyElapsedSeconds);
+
+    updateTimerDisplay();
+    updateStudyTimeDisplay();
+});
 
 // ===================================
 // 6. COMPLETE SESSION
@@ -158,35 +279,51 @@ pauseBtn.addEventListener("click", function () {
 
 
 function completeSession() {
+    // Capture time since the last interval update.
+    if (isRunning && sessionStartTime !== null) {
+        const elapsed = Math.min(
+            sessionDurationSeconds,
+            totalElapsedSeconds +
+                Math.floor((Date.now() - sessionStartTime) / 1000)
+        );
+
+        const newlyElapsedSeconds = Math.max(
+            0,
+            elapsed - lastTrackedElapsedSeconds
+        );
+
+        totalElapsedSeconds = elapsed;
+        elapsedStudySeconds = elapsed;
+        lastTrackedElapsedSeconds = elapsed;
+
+        addTodayStudySeconds(newlyElapsedSeconds);
+    }
+
     clearInterval(timerInterval);
     timerInterval = null;
+
     isRunning = false;
+    sessionStartTime = null;
 
-    const elapsedSeconds = 25 * 60 - timeLeft;
+    const elapsedSeconds = elapsedStudySeconds;
 
-    if (elapsedSeconds <= 0 || !currentSubject) {
-        alert("No study time recorded.");
+    if (elapsedSeconds < 60 || !currentSubject) {
+        alert("Study for at least one minute before completing a session.");
         return;
     }
 
     const minutesStudied = Math.floor(elapsedSeconds / 60);
 
-    
     const currentDate = new Date();
-
-    const dateISO = [
-        currentDate.getFullYear(),
-        String(currentDate.getMonth() + 1).padStart(2, "0"),
-        String(currentDate.getDate()).padStart(2, "0")
-    ].join("-");
+    const dateISO = getLocalDateISO(currentDate);
 
     const newSession = {
-        subject: currentSubject,
-        duration: minutesStudied,
-        date: currentDate.toLocaleDateString(),
-        dateISO: dateISO
-    };
-
+    subject: currentSubject,
+    duration: minutesStudied,
+    durationSeconds: elapsedSeconds,
+    date: currentDate.toLocaleDateString(),
+    dateISO: dateISO
+};
 
     sessions.push(newSession);
 
@@ -195,14 +332,16 @@ function completeSession() {
         JSON.stringify(sessions)
     );
 
-    completedSessions = sessions.length;
+    completedSessions = sessions.filter(
+        session => session.dateISO === dateISO
+    ).length;
 
     completedSessionsDisplay.textContent = completedSessions;
 
     const activityItem = document.createElement("p");
 
     activityItem.textContent =
-        `${currentSubject} - ${minutesStudied} minutes studied`;
+    `${currentSubject} - ${formatStudyDuration(elapsedSeconds)} studied (${currentDate.toLocaleDateString()})`;
 
     recentActivity.prepend(activityItem);
 
@@ -214,16 +353,21 @@ function completeSession() {
 function displayRecentActivity() {
     recentActivity.innerHTML = "";
 
+    if (sessions.length === 0) {
+        recentActivity.textContent =
+            "No study sessions completed yet.";
+        return;
+    }
+
     sessions.slice().reverse().forEach(function(session) {
         const activityItem = document.createElement("p");
 
         activityItem.textContent =
-            `${session.subject} - ${session.duration} minutes studied (${session.date})`;
+            `${session.subject} - ${formatStudyDuration(getSessionSeconds(session))} studied (${session.date || ""})`;
 
         recentActivity.appendChild(activityItem);
     });
 }
-
 
 function updateStudyTimeDisplay() {
 
@@ -257,6 +401,14 @@ function resetTimer() {
 
     subjectSelect.value = "";
 
+    totalElapsedSeconds = 0;
+
+    elapsedStudySeconds = 0;
+
+    lastTrackedElapsedSeconds = 0;
+
+    sessionDurationSeconds = defaultTimerMinutes * 60;
+
     updateTimerDisplay();
 
 }
@@ -267,20 +419,28 @@ function resetTimer() {
 // ===================================
 
 completeBtn.addEventListener("click", function () {
-
-    if (isRunning || sessionStartTime) {
-
-        completeSession();
-
-    } else {
-
+    if (!currentSubject) {
         alert("Start a study session first!");
-
+        return;
     }
 
+    let secondsToCheck = elapsedStudySeconds;
+
+    if (isRunning && sessionStartTime !== null) {
+        secondsToCheck = Math.min(
+            sessionDurationSeconds,
+            totalElapsedSeconds +
+                Math.floor((Date.now() - sessionStartTime) / 1000)
+        );
+    }
+
+    if (secondsToCheck < 60) {
+        alert("Study for at least one minute before completing a session.");
+        return;
+    }
+
+    completeSession();
 });
-
-
 // ===================================
 // 9. INITIAL DISPLAY
 // ===================================
@@ -295,13 +455,29 @@ completedSessionsDisplay.textContent = completedSessions;
 // ===================================
 
 
-let subjects = JSON.parse(localStorage.getItem("subjects")) || [
+let subjects = [
     "Data Structures",
     "Mathematics",
     "Physics",
     "Programming"
 ];
 
+try {
+    const savedSubjects = JSON.parse(
+        localStorage.getItem("subjects")
+    );
+
+    if (Array.isArray(savedSubjects)) {
+        subjects = [...new Set(
+            savedSubjects
+                .filter(subject => typeof subject === "string")
+                .map(subject => subject.trim())
+                .filter(subject => subject.length > 0)
+        )];
+    }
+} catch (error) {
+    console.error("Error loading subjects:", error);
+}
 
 function saveSubjects() {
     localStorage.setItem("subjects", JSON.stringify(subjects));
@@ -322,39 +498,49 @@ function updateSubjectDropdown() {
 }
 
 function displaySubjects() {
-
     const subjectsGrid = document.getElementById("subjectsGrid");
 
     subjectsGrid.innerHTML = "";
 
     subjects.forEach(function(subject, index) {
-
         const subjectCard = document.createElement("div");
-
         subjectCard.className = "subject-card";
 
-        subjectCard.innerHTML = `
-            <h3>${subject}</h3>
+        const heading = document.createElement("h3");
+        heading.textContent = subject;
 
-            <div class="subject-actions">
-                <button onclick="editSubject(${index})">
-                    Edit
-                </button>
+        const actions = document.createElement("div");
+        actions.className = "subject-actions";
 
-                <button onclick="deleteSubject(${index})">
-                    Delete
-                </button>
-            </div>
-        `;
+        const editButton = document.createElement("button");
+        editButton.type = "button";
+        editButton.textContent = "Edit";
+
+        editButton.addEventListener("click", function() {
+            editSubject(index);
+        });
+
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.textContent = "Delete";
+
+        deleteButton.addEventListener("click", function() {
+            deleteSubject(index);
+        });
+
+        actions.appendChild(editButton);
+        actions.appendChild(deleteButton);
+
+        subjectCard.appendChild(heading);
+        subjectCard.appendChild(actions);
 
         subjectsGrid.appendChild(subjectCard);
-
     });
 
     document.getElementById("totalSubjects").textContent =
         subjects.length;
-    updateSubjectDropdown();
 
+    updateSubjectDropdown();
 }
 function addSubject() {
 
@@ -410,7 +596,6 @@ displaySubjects();
 // ===================================
 
 function displayStudyHistory() {
-
     const historyTableBody =
         document.getElementById("historyTableBody");
 
@@ -420,50 +605,51 @@ function displayStudyHistory() {
     const historyTotalTime =
         document.getElementById("historyTotalTime");
 
-    // Clear previous table contents
     historyTableBody.innerHTML = "";
 
-    // Calculate total sessions
     historyTotalSessions.textContent = sessions.length;
 
-    // Calculate total study minutes
     const totalMinutes = sessions.reduce(
         function(total, session) {
-            return total + session.duration;
+            return total + Number(session.duration);
         },
         0
     );
 
     historyTotalTime.textContent = totalMinutes + " min";
 
-    // Show message if there are no sessions
     if (sessions.length === 0) {
-
         const row = document.createElement("tr");
+        const cell = document.createElement("td");
 
-        row.innerHTML = `
-            <td colspan="3">No study sessions recorded yet.</td>
-        `;
+        cell.colSpan = 3;
+        cell.textContent = "No study sessions recorded yet.";
 
+        row.appendChild(cell);
         historyTableBody.appendChild(row);
+
         return;
     }
 
-    // Display sessions, newest first
     sessions.slice().reverse().forEach(function(session) {
-
         const row = document.createElement("tr");
 
-        row.innerHTML = `
-            <td>${session.subject}</td>
-            <td>${session.duration} min</td>
-            <td>${session.date}</td>
-        `;
+        const subjectCell = document.createElement("td");
+        subjectCell.textContent = session.subject;
+
+        const durationCell = document.createElement("td");
+        durationCell.textContent =
+    formatStudyDuration(getSessionSeconds(session));
+
+        const dateCell = document.createElement("td");
+        dateCell.textContent = session.date || "";
+
+        row.appendChild(subjectCell);
+        row.appendChild(durationCell);
+        row.appendChild(dateCell);
 
         historyTableBody.appendChild(row);
-
     });
-
 }
 
 
@@ -601,22 +787,22 @@ settingsLink.addEventListener("click", function(event) {
 
 function displayAnalytics() {
 
-    // Calculate total study minutes
-    const totalMinutes = sessions.reduce(
+        // Calculate total study time in seconds
+    const totalSeconds = sessions.reduce(
         function(total, session) {
-            return total + Number(session.duration);
+            return total + getSessionSeconds(session);
         },
         0
     );
 
+    const totalMinutes = totalSeconds / 60;
+
     // Display total time and sessions
     document.getElementById("analyticsTotalTime").textContent =
-        totalMinutes + " min";
+        formatStudyDuration(totalSeconds);
 
     document.getElementById("analyticsTotalSessions").textContent =
         sessions.length;
-
-
     // ===================================
     // WEEKLY STUDY ACTIVITY
     // ===================================
@@ -658,7 +844,7 @@ function displayAnalytics() {
                 sessionDate.getMonth() === day.date.getMonth() &&
                 sessionDate.getDate() === day.date.getDate()
             ) {
-                day.minutes += Number(session.duration);
+                day.minutes += getSessionSeconds(session) / 60;
             }
 
         });
@@ -706,60 +892,64 @@ function displayAnalytics() {
     // SUBJECT-WISE STUDY TIME
     // ===================================
 
+    
+
     const subjectAnalytics =
-        document.getElementById("subjectAnalytics");
+    document.getElementById("subjectAnalytics");
 
-    subjectAnalytics.innerHTML = "";
+subjectAnalytics.innerHTML = "";
 
-    const subjectTotals = {};
+const subjectTotals = new Map();
 
-    sessions.forEach(function(session) {
+sessions.forEach(function(session) {
+    const subject = session.subject;
+    const previousTotal = subjectTotals.get(subject) || 0;
 
-        if (!subjectTotals[session.subject]) {
-            subjectTotals[session.subject] = 0;
-        }
+    subjectTotals.set(
+    subject,
+    previousTotal + getSessionSeconds(session) / 60
+);
+});
 
-        subjectTotals[session.subject] +=
-            Number(session.duration);
+const subjectEntries = Array.from(subjectTotals.entries());
 
+if (subjectEntries.length === 0) {
+    subjectAnalytics.textContent = "No study data available yet.";
+} else {
+    subjectEntries.forEach(function([subject, minutes]) {
+        const percentage = totalMinutes > 0
+            ? (minutes / totalMinutes) * 100
+            : 0;
+
+        const subjectRow = document.createElement("div");
+        subjectRow.className = "subject-chart-row";
+
+        const heading = document.createElement("div");
+        heading.className = "subject-chart-heading";
+
+        const subjectName = document.createElement("span");
+        subjectName.textContent = subject;
+
+        const subjectTime = document.createElement("span");
+       subjectTime.textContent =
+    formatStudyDuration(minutes * 60);
+        heading.appendChild(subjectName);
+        heading.appendChild(subjectTime);
+
+        const track = document.createElement("div");
+        track.className = "chart-track";
+
+        const bar = document.createElement("div");
+        bar.className = "chart-bar";
+        bar.style.width = percentage + "%";
+
+        track.appendChild(bar);
+        subjectRow.appendChild(heading);
+        subjectRow.appendChild(track);
+
+        subjectAnalytics.appendChild(subjectRow);
     });
-
-    const subjectNames = Object.keys(subjectTotals);
-
-    if (subjectNames.length === 0) {
-
-        subjectAnalytics.textContent =
-            "No study data available yet.";
-
-    } else {
-
-        subjectNames.forEach(function(subject) {
-
-            const minutes = subjectTotals[subject];
-
-            const percentage =
-                (minutes / totalMinutes) * 100;
-
-            const subjectRow = document.createElement("div");
-
-            subjectRow.className = "subject-chart-row";
-
-            subjectRow.innerHTML = `
-                <div class="subject-chart-heading">
-                    <span>${subject}</span>
-                    <span>${minutes} min</span>
-                </div>
-
-                <div class="chart-track">
-                    <div class="chart-bar" style="width: ${percentage}%"></div>
-                </div>
-            `;
-
-            subjectAnalytics.appendChild(subjectRow);
-
-        });
-
-    }
+}
 
 }
 
@@ -910,8 +1100,6 @@ const savePreferencesBtn =
     document.getElementById("savePreferencesBtn");
 
 // Load saved timer duration
-let defaultTimerMinutes =
-    Number(localStorage.getItem("defaultTimerMinutes")) || 25;
 
 // Display saved preferences in input fields
 settingsGoalInput.value = dailyGoalMinutes / 60;
@@ -964,10 +1152,11 @@ savePreferencesBtn.addEventListener("click", function() {
     updateGoalProgress();
 
     // Update timer if it is not currently running
-    if (!isRunning) {
-        timeLeft = defaultTimerMinutes * 60;
-        updateTimerDisplay();
-    }
+    if (!isRunning && totalElapsedSeconds === 0) {
+    timeLeft = defaultTimerMinutes * 60;
+    sessionDurationSeconds = timeLeft;
+    updateTimerDisplay();
+}
 
     alert("Study preferences saved successfully!");
 
@@ -1008,10 +1197,11 @@ resetSettingsBtn.addEventListener("click", function() {
     updateGoalProgress();
 
     // Reset timer only if it is not running
-    if (!isRunning) {
-        timeLeft = 25 * 60;
-        updateTimerDisplay();
-    }
+    if (!isRunning && totalElapsedSeconds === 0) {
+    timeLeft = 25 * 60;
+    sessionDurationSeconds = timeLeft;
+    updateTimerDisplay();
+}
 
     alert("Settings restored to default successfully!");
 

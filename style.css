@@ -602,3 +602,172 @@ body {
 #resetSettingsBtn:hover {
     background-color: #b91c1c;
 }
+
+/* ===================================
+   FOCUSFLOW - RESPONSIVE IMPROVEMENTS
+=================================== */
+
+/* Better layout on laptops and tablets */
+.main-content {
+    min-width: 0;
+}
+
+.stats-section {
+    grid-template-columns: repeat(
+        auto-fit,
+        minmax(220px, 1fr)
+    );
+}
+
+.subjects-grid {
+    grid-template-columns: repeat(
+        auto-fit,
+        minmax(220px, 1fr)
+    );
+}
+
+/* Tablet screens */
+@media (max-width: 900px) {
+
+    .sidebar {
+        width: 190px;
+        flex-shrink: 0;
+    }
+
+    .main-content {
+        padding: 24px;
+    }
+
+    .stats-section {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .history-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* Mobile screens */
+@media (max-width: 640px) {
+
+    .app-container {
+        flex-direction: column;
+        width: 100%;
+    }
+
+    .sidebar {
+        width: 100%;
+        padding: 16px;
+    }
+
+    .logo h2 {
+        font-size: 23px;
+    }
+
+    .navigation {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+        margin-top: 18px;
+    }
+
+    .nav-link {
+        flex: 1 1 auto;
+        text-align: center;
+        margin: 0;
+        padding: 10px 12px;
+        font-size: 13px;
+    }
+
+    .sidebar-footer {
+        display: none;
+    }
+
+    .main-content {
+        width: 100%;
+        padding: 18px 14px;
+        overflow-x: hidden;
+    }
+
+    .dashboard-header {
+        align-items: flex-start;
+        gap: 15px;
+        margin-bottom: 24px;
+    }
+
+    .dashboard-header h1 {
+        font-size: 24px;
+    }
+
+    .stats-section,
+    .history-stats,
+    .subjects-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .stat-card,
+    .settings-card {
+        padding: 20px;
+    }
+
+    .timer-section {
+        padding: 22px 14px;
+    }
+
+    .timer-display {
+        font-size: 48px;
+    }
+
+    .timer-buttons {
+        flex-direction: column;
+    }
+
+    .timer-buttons button {
+        width: 100%;
+    }
+
+    .section-heading {
+        align-items: flex-start;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .history-table-container {
+        overflow-x: auto;
+    }
+
+    .history-table {
+        min-width: 480px;
+    }
+
+    .settings-card input {
+        max-width: 100%;
+    }
+}
+
+/* Small mobile screens */
+@media (max-width: 380px) {
+
+    .main-content {
+        padding: 12px;
+    }
+
+    .nav-link {
+        font-size: 12px;
+        padding: 9px 7px;
+    }
+
+    .timer-display {
+        font-size: 40px;
+    }
+
+}
+
+/* Keyboard accessibility */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+    outline: 2px solid #a5b4fc;
+    outline-offset: 3px;
+}
