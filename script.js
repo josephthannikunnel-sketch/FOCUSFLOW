@@ -39,7 +39,10 @@ let sessions = JSON.parse(
 ) || [];
 
 let completedSessions = sessions.length;
-
+// Daily goal (default: 4 hours)
+let dailyGoalMinutes = Number(
+    localStorage.getItem("dailyGoalMinutes")
+) || 240;
 
 // ===================================
 // 3. DISPLAY TIMER
@@ -230,7 +233,7 @@ function updateStudyTimeDisplay() {
 
     document.getElementById("todayTime").textContent =
         `${String(hours).padStart(2, "0")}h ${String(minutes).padStart(2, "0")}m`;
-
+    updateGoalProgress();
 }
 
 
@@ -729,3 +732,91 @@ function displayAnalytics() {
     }
 
 }
+
+// ===================================
+// 14. DAILY GOAL MANAGEMENT
+// ===================================
+
+
+
+// ===================================
+// UPDATE GOAL PROGRESS
+// ===================================
+
+function updateGoalProgress() {
+
+    // Convert today's study seconds into minutes
+    const studiedMinutes = Math.floor(todayStudySeconds / 60);
+
+    // Calculate percentage
+    const percentage = Math.min(
+        (studiedMinutes / dailyGoalMinutes) * 100,
+        100
+    );
+
+    // Calculate remaining minutes
+    const remainingMinutes = Math.max(
+        dailyGoalMinutes - studiedMinutes,
+        0
+    );
+
+    // Display goal
+    const goalHours = dailyGoalMinutes / 60;
+
+    document.getElementById("dailyGoalDisplay").textContent =
+    goalHours + (goalHours === 1 ? " Hour" : " Hours");
+
+    // Display percentage
+    document.getElementById("goalProgressText").textContent =
+        percentage.toFixed(1) + "% completed";
+
+    // Update progress bar
+    document.getElementById("goalProgressBar").style.width =
+        percentage + "%";
+
+    // Display remaining time
+    const remainingHours = Math.floor(remainingMinutes / 60);
+
+    const remainingMins = remainingMinutes % 60;
+
+    document.getElementById("goalRemaining").textContent =
+        remainingHours + "h " + remainingMins + "m remaining";
+}
+
+
+// ===================================
+// CHANGE DAILY GOAL
+// ===================================
+
+document.getElementById("editGoalBtn")
+    .addEventListener("click", function() {
+
+        const newGoal = prompt(
+            "Enter your daily study goal in hours:",
+            dailyGoalMinutes / 60
+        );
+
+        if (newGoal === null) return;
+
+        const hours = Number(newGoal);
+
+        if (!Number.isFinite(hours) || hours <= 0 || hours > 24) {
+            alert("Please enter a goal between 0 and 24 hours.");
+            return;
+        }
+
+        dailyGoalMinutes = Math.round(hours * 60);
+
+        localStorage.setItem(
+            "dailyGoalMinutes",
+            dailyGoalMinutes
+        );
+
+        updateGoalProgress();
+
+        alert("Your daily goal has been updated!");
+    });
+
+
+// Initial display
+updateGoalProgress();
