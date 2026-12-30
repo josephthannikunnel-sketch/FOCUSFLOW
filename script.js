@@ -247,7 +247,7 @@ function resetTimer() {
 
     timerInterval = null;
 
-    timeLeft = 25 * 60;
+    timeLeft = defaultTimerMinutes * 60;
 
     isRunning = false;
 
@@ -480,6 +480,9 @@ const historyPage =
 const analyticsPage =
     document.getElementById("analyticsPage");
 
+const settingsPage =
+    document.getElementById("settingsPage");
+
 const dashboardLink =
     document.getElementById("dashboardLink");
 
@@ -491,6 +494,10 @@ const subjectsLink =
 
 const analyticsLink =
     document.getElementById("analyticsLink");
+
+const settingsLink =
+    document.getElementById("settingsLink");
+
 
 // Remove active status from all navigation links
 function clearActiveLinks() {
@@ -508,6 +515,7 @@ function showDashboard() {
 
     clearActiveLinks();
     dashboardLink.classList.add("active");
+    settingsPage.style.display = "none";
 }
 
 // Show Study History
@@ -521,6 +529,7 @@ function showHistory() {
     historyLink.classList.add("active");
 
     displayStudyHistory();
+    settingsPage.style.display = "none";
 }
 
 // Show Analytics
@@ -534,7 +543,21 @@ function showAnalytics() {
     analyticsLink.classList.add("active");
 
     displayAnalytics();
+    settingsPage.style.display = "none";
 }
+
+// Show Settings
+function showSettings() {
+
+    dashboardPage.style.display = "none";
+    historyPage.style.display = "none";
+    analyticsPage.style.display = "none";
+    settingsPage.style.display = "block";
+
+    clearActiveLinks();
+    settingsLink.classList.add("active");
+}
+
 
 // Dashboard navigation
 dashboardLink.addEventListener("click", function(event) {
@@ -564,6 +587,13 @@ analyticsLink.addEventListener("click", function(event) {
     event.preventDefault();
     showAnalytics();
 });
+
+// Settings navigation
+settingsLink.addEventListener("click", function(event) {
+    event.preventDefault();
+    showSettings();
+});
+
 
 // ===================================
 // 13. ANALYTICS CALCULATIONS
@@ -820,3 +850,169 @@ document.getElementById("editGoalBtn")
 
 // Initial display
 updateGoalProgress();
+
+// ===================================
+// 15. PROFILE SETTINGS
+// ===================================
+
+// Get profile elements
+const profileNameInput =
+    document.getElementById("profileNameInput");
+
+const saveProfileBtn =
+    document.getElementById("saveProfileBtn");
+
+const profileDisplay =
+    document.querySelector(".profile");
+
+// Load previously saved name
+const savedName = localStorage.getItem("profileName");
+
+if (savedName) {
+    profileNameInput.value = savedName;
+
+    profileDisplay.textContent =
+        savedName.charAt(0).toUpperCase();
+}
+
+// Save profile name
+saveProfileBtn.addEventListener("click", function() {
+
+    const enteredName = profileNameInput.value.trim();
+
+    if (enteredName === "") {
+        alert("Please enter your name.");
+        return;
+    }
+
+    // Save name in localStorage
+    localStorage.setItem("profileName", enteredName);
+
+    // Update profile circle
+    profileDisplay.textContent =
+        enteredName.charAt(0).toUpperCase();
+
+    alert("Profile saved successfully!");
+});
+
+// ===================================
+// 16. STUDY PREFERENCES
+// ===================================
+
+// Get input elements
+const settingsGoalInput =
+    document.getElementById("settingsGoalInput");
+
+const timerDurationInput =
+    document.getElementById("timerDurationInput");
+
+const savePreferencesBtn =
+    document.getElementById("savePreferencesBtn");
+
+// Load saved timer duration
+let defaultTimerMinutes =
+    Number(localStorage.getItem("defaultTimerMinutes")) || 25;
+
+// Display saved preferences in input fields
+settingsGoalInput.value = dailyGoalMinutes / 60;
+timerDurationInput.value = defaultTimerMinutes;
+
+
+// Save preferences
+savePreferencesBtn.addEventListener("click", function() {
+
+    const goalHours = Number(settingsGoalInput.value);
+    const timerMinutes = Number(timerDurationInput.value);
+
+    // Validate daily goal
+    if (
+        !Number.isFinite(goalHours) ||
+        goalHours < 0.5 ||
+        goalHours > 24
+    ) {
+        alert("Daily goal must be between 0.5 and 24 hours.");
+        return;
+    }
+
+    // Validate timer duration
+    if (
+        !Number.isInteger(timerMinutes) ||
+        timerMinutes < 1 ||
+        timerMinutes > 180
+    ) {
+        alert("Timer duration must be between 1 and 180 minutes.");
+        return;
+    }
+
+    // Save daily goal
+    dailyGoalMinutes = Math.round(goalHours * 60);
+
+    localStorage.setItem(
+        "dailyGoalMinutes",
+        dailyGoalMinutes
+    );
+
+    // Save timer duration
+    defaultTimerMinutes = timerMinutes;
+
+    localStorage.setItem(
+        "defaultTimerMinutes",
+        defaultTimerMinutes
+    );
+
+    // Update dashboard goal
+    updateGoalProgress();
+
+    // Update timer if it is not currently running
+    if (!isRunning) {
+        timeLeft = defaultTimerMinutes * 60;
+        updateTimerDisplay();
+    }
+
+    alert("Study preferences saved successfully!");
+
+});
+
+// ===================================
+// 17. RESET SETTINGS
+// ===================================
+
+const resetSettingsBtn =
+    document.getElementById("resetSettingsBtn");
+
+resetSettingsBtn.addEventListener("click", function() {
+
+    const confirmation = confirm(
+        "Are you sure you want to restore default settings?"
+    );
+
+    if (!confirmation) {
+        return;
+    }
+
+    // Restore default daily goal
+    dailyGoalMinutes = 240;
+
+    // Restore default timer duration
+    defaultTimerMinutes = 25;
+
+    // Update localStorage
+    localStorage.setItem("dailyGoalMinutes", 240);
+    localStorage.setItem("defaultTimerMinutes", 25);
+
+    // Update settings input fields
+    settingsGoalInput.value = 4;
+    timerDurationInput.value = 25;
+
+    // Update dashboard goal
+    updateGoalProgress();
+
+    // Reset timer only if it is not running
+    if (!isRunning) {
+        timeLeft = 25 * 60;
+        updateTimerDisplay();
+    }
+
+    alert("Settings restored to default successfully!");
+
+});

@@ -545,3 +545,60 @@ body {
 #editGoalBtn:hover {
     background-color: #6366f1;
 }
+
+/* ===================================
+   SETTINGS PAGE
+=================================== */
+
+.settings-card {
+    background-color: #1f2937;
+    padding: 25px;
+    border-radius: 15px;
+    border: 1px solid #374151;
+    margin-bottom: 25px;
+}
+
+.settings-card h2 {
+    margin-bottom: 20px;
+}
+
+.settings-card label {
+    display: block;
+    margin: 15px 0 8px;
+    color: #9ca3af;
+}
+
+.settings-card input {
+    display: block;
+    width: 100%;
+    max-width: 450px;
+    padding: 12px;
+    border: 1px solid #4b5563;
+    border-radius: 7px;
+    background-color: #374151;
+    color: white;
+    font-size: 16px;
+    margin-bottom: 15px;
+}
+
+.settings-card button {
+    padding: 10px 18px;
+    border: none;
+    border-radius: 7px;
+    background-color: #6366f1;
+    color: white;
+    cursor: pointer;
+    margin-top: 10px;
+}
+
+.settings-card button:hover {
+    background-color: #4f46e5;
+}
+
+#resetSettingsBtn {
+    background-color: #dc2626;
+}
+
+#resetSettingsBtn:hover {
+    background-color: #b91c1c;
+}

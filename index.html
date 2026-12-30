@@ -271,6 +271,91 @@
 
             </section>
 
+            <!-- SETTINGS PAGE -->
+
+            <section id="settingsPage" style="display: none;">
+
+                <header class="dashboard-header">
+                    <div>
+                        <h1>Settings</h1>
+                        <p>Personalize your FocusFlow experience.</p>
+                    </div>
+                </header>
+
+                <!-- Profile Settings -->
+                <div class="settings-card">
+
+                    <h2>Profile Settings</h2>
+
+                    <label for="profileNameInput">
+                        Your Name
+                    </label>
+
+                    <input
+                        type="text"
+                        id="profileNameInput"
+                        placeholder="Enter your name"
+                    >
+
+                    <button id="saveProfileBtn">
+                        Save Profile
+                    </button>
+
+                </div>
+
+
+                <!-- Study Preferences -->
+                <div class="settings-card">
+
+                    <h2>Study Preferences</h2>
+
+                    <label for="settingsGoalInput">
+                        Daily Study Goal (Hours)
+                    </label>
+
+                    <input
+                        type="number"
+                        id="settingsGoalInput"
+                        min="0.5"
+                        max="24"
+                        step="0.5"
+                    >
+
+                    <label for="timerDurationInput">
+                        Default Timer Duration (Minutes)
+                    </label>
+
+                    <input
+                        type="number"
+                        id="timerDurationInput"
+                        min="1"
+                        max="180"
+                    >
+
+                    <button id="savePreferencesBtn">
+                        Save Preferences
+                    </button>
+
+                </div>
+
+
+                <!-- Reset Settings -->
+                <div class="settings-card">
+
+                    <h2>Reset Settings</h2>
+
+                    <p>
+                        Restore your default study preferences.
+                    </p>
+
+                    <button id="resetSettingsBtn">
+                        Reset Settings
+                    </button>
+
+                </div>
+
+            </section>
+
         </main>
 
     </div>
