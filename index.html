@@ -61,7 +61,7 @@
             <header class="dashboard-header">
 
                 <div>
-                    <h1>Good morning!</h1>
+                    <h1>Welcome back--great to see you again!</h1>
                     <p>Ready to achieve your study goals today?</p>
                 </div>
 
@@ -128,31 +128,77 @@
 
 
             <!-- Study Timer -->
-            <section class="timer-section">
+            
+<section class="timer-section">
 
-                <h2>Study Timer</h2>
+    <h2>Study Timer</h2>
 
-                <p>Select your subject and start focusing.</p>
+    <p>Select your subject and start focusing.</p>
+    <div class="timer-mode-selector">
 
-                <select id="subjectSelect">
-                    <option value="">Select a subject</option>
-                    <option value="Data Structures">Data Structures</option>
-                    <option value="Mathematics">Mathematics</option>
-                    <option value="Physics">Physics</option>
-                    <option value="Programming">Programming</option>
-                </select>
+    <label for="timerModeSelect">Timer Mode</label>
 
-                <div class="timer-display" id="timer">
-                    25:00
-                </div>
+    <select id="timerModeSelect">
+        <option value="standard">Standard Timer</option>
+        <option value="pomodoro">Pomodoro (25/5)</option>
+    </select>
 
-                <div class="timer-buttons">
-                    <button id="startBtn">Start Studying</button>
-                    <button id="pauseBtn">Pause</button>
-                    <button id="completeBtn">Complete Session</button>
-                </div>
+</div>
+    <!-- Subject Selection -->
+    <select id="subjectSelect">
+        <option value="">Select a subject</option>
+    </select>
 
-            </section>
+    <!-- Timer Status -->
+    <div class="timer-status" id="timerStatus">
+        Ready to focus
+    </div>
+
+    <!-- Circular Timer -->
+    <div class="timer-circle" id="timerCircle">
+
+        <div class="timer-circle-inner">
+
+            <div class="timer-display" id="timer">
+                25:00
+            </div>
+
+            <p id="timerModeLabel">FOCUS SESSION</p>
+
+        </div>
+
+    </div>
+
+    <!-- Current Subject -->
+    <p class="current-subject">
+        Studying: <strong id="currentSubjectDisplay">Not selected</strong>
+    </p>
+
+    <!-- Timer Controls -->
+    <div class="timer-buttons">
+        <button id="exitFocusBtn" style="display: none;">
+            Exit Focus Mode
+        </button>
+        
+        <button id="startBtn">
+            Start Studying
+        </button>
+
+        <button id="pauseBtn">
+            Pause
+        </button>
+
+        <button id="completeBtn">
+            Complete Session
+        </button>
+
+        <button id="resetTimerBtn">
+            Reset
+        </button>
+
+    </div>
+
+</section>
 
 
             <!-- Subjects -->

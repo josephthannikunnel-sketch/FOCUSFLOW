@@ -7,6 +7,33 @@ const timerDisplay = document.getElementById("timer");
 
 const subjectSelect = document.getElementById("subjectSelect");
 
+subjectSelect.addEventListener("change", function () {
+
+    if (!isRunning && totalElapsedSeconds === 0) {
+
+        currentSubjectDisplay.textContent =
+            subjectSelect.value || "Not selected";
+
+    }
+
+});
+
+const timerModeSelect =
+    document.getElementById("timerModeSelect");
+
+const timerModeLabel =
+    document.getElementById("timerModeLabel");
+
+const timerStatus = document.getElementById("timerStatus");
+
+const timerCircle = document.getElementById("timerCircle");
+
+const currentSubjectDisplay =
+    document.getElementById("currentSubjectDisplay");
+
+const resetTimerBtn =
+    document.getElementById("resetTimerBtn");
+
 const startBtn = document.getElementById("startBtn");
 
 const pauseBtn = document.getElementById("pauseBtn");
@@ -48,6 +75,11 @@ let sessionDurationSeconds = defaultTimerMinutes * 60;
 let elapsedStudySeconds = 0;
 let totalElapsedSeconds = 0;
 let lastTrackedElapsedSeconds = 0;
+// Pomodoro settings
+const POMODORO_FOCUS_SECONDS = 25 * 60;
+const POMODORO_BREAK_SECONDS = 5 * 60;
+
+let isBreakSession = false;
 
 let sessions = [];
 
@@ -152,65 +184,157 @@ function addTodayStudySeconds(seconds) {
 
 // Check the date when the page loads.
 syncTodayStudyDate();
+
 // ===================================
 // 3. DISPLAY TIMER
 // ===================================
 
+let activeTimerMode = timerModeSelect.value;
+
 function updateTimerDisplay() {
 
     const minutes = Math.floor(timeLeft / 60);
-
     const seconds = timeLeft % 60;
 
-    const formattedMinutes = String(minutes).padStart(2, "0");
-
-    const formattedSeconds = String(seconds).padStart(2, "0");
-
     timerDisplay.textContent =
-        `${formattedMinutes}:${formattedSeconds}`;
+        `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 
+    const percentage = sessionDurationSeconds > 0
+        ? (timeLeft / sessionDurationSeconds) * 100
+        : 0;
+
+    timerCircle.style.background = `
+        conic-gradient(
+            #818cf8 ${percentage}%,
+            #334155 ${percentage}%
+        )
+    `;
 }
 
 
 // ===================================
-// 4. START TIMER
+// 4. TIMER MODE
 // ===================================
 
-startBtn.addEventListener("click", function () {
-    if (isRunning) return;
+function changeTimerMode() {
 
-    if (timeLeft <= 0) {
-        alert("Complete or reset your previous session first.");
+    if (isRunning || totalElapsedSeconds > 0 || isBreakSession) {
+
+        alert("Please reset your current session before changing modes.");
+
+        timerModeSelect.value = activeTimerMode;
         return;
     }
 
-    if (!currentSubject) {
-        currentSubject = subjectSelect.value;
-    }
+    activeTimerMode = timerModeSelect.value;
 
-    if (!currentSubject) {
-        alert("Please select a subject first!");
-        return;
-    }
+    isBreakSession = false;
 
-    if (!sessionStartTime) {
-        if (totalElapsedSeconds === 0) {
-            sessionDurationSeconds = timeLeft;
+    timeLeft = activeTimerMode === "pomodoro"
+        ? POMODORO_FOCUS_SECONDS
+        : defaultTimerMinutes * 60;
+
+    sessionDurationSeconds = timeLeft;
+
+    elapsedStudySeconds = 0;
+    totalElapsedSeconds = 0;
+    lastTrackedElapsedSeconds = 0;
+
+    timerModeLabel.textContent =
+        activeTimerMode === "pomodoro"
+            ? "POMODORO FOCUS"
+            : "FOCUS SESSION";
+
+    timerStatus.textContent = "Ready to focus";
+
+    updateTimerDisplay();
+    updateTimerControls();
+}
+
+timerModeSelect.addEventListener("change", changeTimerMode);
+
+
+// ===================================
+// 5. TIMER CONTROLS
+// ===================================
+
+function updateTimerControls() {
+
+    startBtn.style.display = "none";
+    pauseBtn.style.display = "none";
+    completeBtn.style.display = "none";
+    resetTimerBtn.style.display = "none";
+
+    if (isRunning) {
+
+        pauseBtn.style.display = "inline-block";
+        resetTimerBtn.style.display = "inline-block";
+
+        if (!isBreakSession && elapsedStudySeconds >= 60) {
+            completeBtn.style.display = "inline-block";
         }
 
-        sessionStartTime = Date.now();
-    }
+    } else if (totalElapsedSeconds > 0) {
 
+        startBtn.textContent = isBreakSession
+            ? "Resume Break"
+            : "Resume";
+
+        startBtn.style.display = "inline-block";
+        resetTimerBtn.style.display = "inline-block";
+
+        if (!isBreakSession && elapsedStudySeconds >= 60) {
+            completeBtn.style.display = "inline-block";
+        }
+
+    } else {
+
+        startBtn.textContent = isBreakSession
+            ? "Start Break"
+            : "Start Studying";
+
+        startBtn.style.display = "inline-block";
+
+        if (isBreakSession) {
+            resetTimerBtn.style.display = "inline-block";
+        }
+    }
+}
+
+
+// ===================================
+// 6. START COUNTDOWN
+// ===================================
+
+function startTimerCountdown() {
+
+    if (isRunning) return;
+
+    sessionStartTime = Date.now();
     isRunning = true;
 
+    timerStatus.textContent = isBreakSession
+        ? "Break in progress"
+        : "Studying";
+
+    currentSubjectDisplay.textContent = isBreakSession
+        ? "Break time"
+        : currentSubject;
+
+    updateTimerControls();
+
     timerInterval = setInterval(function () {
+
         const elapsed = Math.min(
             sessionDurationSeconds,
             totalElapsedSeconds +
-                Math.floor((Date.now() - sessionStartTime) / 1000)
+            Math.floor((Date.now() - sessionStartTime) / 1000)
         );
 
-        timeLeft = Math.max(0, sessionDurationSeconds - elapsed);
+        timeLeft = Math.max(
+            0,
+            sessionDurationSeconds - elapsed
+        );
 
         const newlyElapsedSeconds = Math.max(
             0,
@@ -220,25 +344,74 @@ startBtn.addEventListener("click", function () {
         elapsedStudySeconds = elapsed;
         lastTrackedElapsedSeconds = elapsed;
 
-        addTodayStudySeconds(newlyElapsedSeconds);
+        // Only focus time counts as study time.
+        if (!isBreakSession) {
+            addTodayStudySeconds(newlyElapsedSeconds);
+            updateStudyTimeDisplay();
+        }
 
         updateTimerDisplay();
-        updateStudyTimeDisplay();
+        updateTimerControls();
 
         if (timeLeft <= 0) {
+
             clearInterval(timerInterval);
             timerInterval = null;
+
             isRunning = false;
-            completeSession();
+            sessionStartTime = null;
+
+            if (isBreakSession) {
+                finishPomodoroBreak();
+            } else {
+                completeSession();
+            }
         }
+
     }, 1000);
-});
+}
+
 
 // ===================================
-// 5. PAUSE TIMER
+// 7. START BUTTON
+// ===================================
+
+startBtn.addEventListener("click", function () {
+
+    if (isRunning) return;
+
+    if (timeLeft <= 0) {
+        alert("Please reset your timer first.");
+        return;
+    }
+
+    // A break does not require a subject.
+    if (!isBreakSession) {
+
+        if (!currentSubject) {
+            currentSubject = subjectSelect.value;
+        }
+
+        if (!currentSubject) {
+            alert("Please select a subject first!");
+            return;
+        }
+    }
+
+    if (totalElapsedSeconds === 0) {
+        sessionDurationSeconds = timeLeft;
+    }
+
+    startTimerCountdown();
+});
+
+
+// ===================================
+// 8. PAUSE BUTTON
 // ===================================
 
 pauseBtn.addEventListener("click", function () {
+
     if (!isRunning || sessionStartTime === null) return;
 
     clearInterval(timerInterval);
@@ -247,7 +420,7 @@ pauseBtn.addEventListener("click", function () {
     const elapsed = Math.min(
         sessionDurationSeconds,
         totalElapsedSeconds +
-            Math.floor((Date.now() - sessionStartTime) / 1000)
+        Math.floor((Date.now() - sessionStartTime) / 1000)
     );
 
     const newlyElapsedSeconds = Math.max(
@@ -267,24 +440,85 @@ pauseBtn.addEventListener("click", function () {
         sessionDurationSeconds - totalElapsedSeconds
     );
 
-    addTodayStudySeconds(newlyElapsedSeconds);
+    // Do not count break time as study time.
+    if (!isBreakSession) {
+        addTodayStudySeconds(newlyElapsedSeconds);
+        updateStudyTimeDisplay();
+    }
+
+    timerStatus.textContent = isBreakSession
+        ? "Break paused"
+        : "Paused";
 
     updateTimerDisplay();
-    updateStudyTimeDisplay();
+    updateTimerControls();
 });
 
+
 // ===================================
-// 6. COMPLETE SESSION
+// 9. POMODORO BREAK
 // ===================================
 
+function startPomodoroBreak() {
+
+    isBreakSession = true;
+
+    timeLeft = POMODORO_BREAK_SECONDS;
+    sessionDurationSeconds = POMODORO_BREAK_SECONDS;
+
+    elapsedStudySeconds = 0;
+    totalElapsedSeconds = 0;
+    lastTrackedElapsedSeconds = 0;
+
+    timerModeLabel.textContent = "SHORT BREAK";
+    timerStatus.textContent = "Break starting";
+
+    currentSubjectDisplay.textContent = "Break time";
+
+    updateTimerDisplay();
+
+    // Automatically start the five-minute break.
+    startTimerCountdown();
+}
+
+
+function finishPomodoroBreak() {
+
+    isBreakSession = false;
+
+    timeLeft = POMODORO_FOCUS_SECONDS;
+    sessionDurationSeconds = POMODORO_FOCUS_SECONDS;
+
+    elapsedStudySeconds = 0;
+    totalElapsedSeconds = 0;
+    lastTrackedElapsedSeconds = 0;
+
+    timerModeLabel.textContent = "POMODORO FOCUS";
+    timerStatus.textContent = "Ready for next focus";
+
+    currentSubjectDisplay.textContent =
+        currentSubject || "Not selected";
+
+    updateTimerDisplay();
+    updateTimerControls();
+
+    alert("Break completed! Ready for your next focus session.");
+}
+
+
+// ===================================
+// 10. COMPLETE STUDY SESSION
+// ===================================
 
 function completeSession() {
-    // Capture time since the last interval update.
+
+    // Capture any time since the last interval update.
     if (isRunning && sessionStartTime !== null) {
+
         const elapsed = Math.min(
             sessionDurationSeconds,
             totalElapsedSeconds +
-                Math.floor((Date.now() - sessionStartTime) / 1000)
+            Math.floor((Date.now() - sessionStartTime) / 1000)
         );
 
         const newlyElapsedSeconds = Math.max(
@@ -309,21 +543,20 @@ function completeSession() {
 
     if (elapsedSeconds < 60 || !currentSubject) {
         alert("Study for at least one minute before completing a session.");
+        updateTimerControls();
         return;
     }
-
-    const minutesStudied = Math.floor(elapsedSeconds / 60);
 
     const currentDate = new Date();
     const dateISO = getLocalDateISO(currentDate);
 
     const newSession = {
-    subject: currentSubject,
-    duration: minutesStudied,
-    durationSeconds: elapsedSeconds,
-    date: currentDate.toLocaleDateString(),
-    dateISO: dateISO
-};
+        subject: currentSubject,
+        duration: Math.floor(elapsedSeconds / 60),
+        durationSeconds: elapsedSeconds,
+        date: currentDate.toLocaleDateString(),
+        dateISO: dateISO
+    };
 
     sessions.push(newSession);
 
@@ -341,48 +574,27 @@ function completeSession() {
     const activityItem = document.createElement("p");
 
     activityItem.textContent =
-    `${currentSubject} - ${formatStudyDuration(elapsedSeconds)} studied (${currentDate.toLocaleDateString()})`;
+        `${currentSubject} - ${formatStudyDuration(elapsedSeconds)} studied (${currentDate.toLocaleDateString()})`;
 
     recentActivity.prepend(activityItem);
 
-    alert("Great work! Your study session has been recorded.");
+    if (activeTimerMode === "pomodoro") {
 
-    resetTimer();
-}
+        alert("Focus session completed! Your five-minute break is starting.");
 
-function displayRecentActivity() {
-    recentActivity.innerHTML = "";
+        startPomodoroBreak();
 
-    if (sessions.length === 0) {
-        recentActivity.textContent =
-            "No study sessions completed yet.";
-        return;
+    } else {
+
+        alert("Great work! Your study session has been recorded.");
+
+        resetTimer();
     }
-
-    sessions.slice().reverse().forEach(function(session) {
-        const activityItem = document.createElement("p");
-
-        activityItem.textContent =
-            `${session.subject} - ${formatStudyDuration(getSessionSeconds(session))} studied (${session.date || ""})`;
-
-        recentActivity.appendChild(activityItem);
-    });
-}
-
-function updateStudyTimeDisplay() {
-
-    const hours = Math.floor(todayStudySeconds / 3600);
-
-    const minutes = Math.floor((todayStudySeconds % 3600) / 60);
-
-    document.getElementById("todayTime").textContent =
-        `${String(hours).padStart(2, "0")}h ${String(minutes).padStart(2, "0")}m`;
-    updateGoalProgress();
 }
 
 
 // ===================================
-// 7. RESET TIMER
+// 11. RESET TIMER
 // ===================================
 
 function resetTimer() {
@@ -391,34 +603,51 @@ function resetTimer() {
 
     timerInterval = null;
 
-    timeLeft = defaultTimerMinutes * 60;
-
     isRunning = false;
-
-    currentSubject = "";
+    isBreakSession = false;
 
     sessionStartTime = null;
 
+    currentSubject = "";
     subjectSelect.value = "";
 
     totalElapsedSeconds = 0;
-
     elapsedStudySeconds = 0;
-
     lastTrackedElapsedSeconds = 0;
 
-    sessionDurationSeconds = defaultTimerMinutes * 60;
+    timeLeft = activeTimerMode === "pomodoro"
+        ? POMODORO_FOCUS_SECONDS
+        : defaultTimerMinutes * 60;
+
+    sessionDurationSeconds = timeLeft;
+
+    timerModeLabel.textContent =
+        activeTimerMode === "pomodoro"
+            ? "POMODORO FOCUS"
+            : "FOCUS SESSION";
+
+    timerStatus.textContent = "Ready to focus";
+    currentSubjectDisplay.textContent = "Not selected";
+
+    startBtn.textContent = "Start Studying";
 
     updateTimerDisplay();
-
+    updateTimerControls();
 }
+
+resetTimerBtn.addEventListener("click", function () {
+    resetTimer();
+});
 
 
 // ===================================
-// 8. COMPLETE BUTTON
+// 12. COMPLETE BUTTON
 // ===================================
 
 completeBtn.addEventListener("click", function () {
+
+    if (isBreakSession) return;
+
     if (!currentSubject) {
         alert("Start a study session first!");
         return;
@@ -427,10 +656,11 @@ completeBtn.addEventListener("click", function () {
     let secondsToCheck = elapsedStudySeconds;
 
     if (isRunning && sessionStartTime !== null) {
+
         secondsToCheck = Math.min(
             sessionDurationSeconds,
             totalElapsedSeconds +
-                Math.floor((Date.now() - sessionStartTime) / 1000)
+            Math.floor((Date.now() - sessionStartTime) / 1000)
         );
     }
 
@@ -441,15 +671,53 @@ completeBtn.addEventListener("click", function () {
 
     completeSession();
 });
+
+
+function displayRecentActivity() {
+
+    recentActivity.innerHTML = "";
+
+    if (sessions.length === 0) {
+        recentActivity.textContent =
+            "No study sessions completed yet.";
+        return;
+    }
+
+    sessions.slice().reverse().forEach(function(session) {
+
+        const activityItem = document.createElement("p");
+
+        activityItem.textContent =
+            `${session.subject} - ${formatStudyDuration(getSessionSeconds(session))} studied (${session.date || ""})`;
+
+        recentActivity.appendChild(activityItem);
+    });
+}
+
+
+function updateStudyTimeDisplay() {
+
+    const hours = Math.floor(todayStudySeconds / 3600);
+
+    const minutes = Math.floor((todayStudySeconds % 3600) / 60);
+
+    document.getElementById("todayTime").textContent =
+        `${String(hours).padStart(2, "0")}h ${String(minutes).padStart(2, "0")}m`;
+
+    updateGoalProgress();
+}
+
 // ===================================
-// 9. INITIAL DISPLAY
+// 13. INITIAL DISPLAY
 // ===================================
 
 updateTimerDisplay();
 updateStudyTimeDisplay();
+updateTimerControls();
 displayRecentActivity();
 
 completedSessionsDisplay.textContent = completedSessions;
+
 // ===================================
 // 10. SUBJECT MANAGEMENT
 // ===================================
@@ -1205,4 +1473,27 @@ resetSettingsBtn.addEventListener("click", function() {
 
     alert("Settings restored to default successfully!");
 
+});
+
+// =====================================
+// DISTRACTION-FREE FOCUS MODE
+// =====================================
+
+const exitFocusBtn = document.getElementById("exitFocusBtn");
+
+function enterFocusMode() {
+    document.body.classList.add("focus-mode");
+    exitFocusBtn.style.display = "inline-block";
+}
+
+function exitFocusMode() {
+    document.body.classList.remove("focus-mode");
+    exitFocusBtn.style.display = "none";
+}
+
+exitFocusBtn.addEventListener("click", exitFocusMode);
+
+// Enter focus mode only when Start is clicked
+startBtn.addEventListener("click", function () {
+    enterFocusMode();
 });
